@@ -1,0 +1,7 @@
+# Keep Unix line endings for files used inside the Linux build container,
+# and Windows line endings for .bat scripts.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.iso binary
+*.bin binary
