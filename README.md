@@ -6,16 +6,22 @@ assembly, booted with GRUB and run in QEMU.
 ## Progress
 
 - [x] **Stage 1 - Boot:** Multiboot header, stack setup, jump to C, write to VGA memory
-- [ ] Stage 2 - VGA driver and keyboard
+- [x] **Stage 2 - VGA driver and keyboard:** colours, scrolling, cursor, `kprintf`, PS/2 keyboard (polling)
 - [ ] Stage 3 - GDT, IDT, interrupts and timer
 - [ ] Stage 4 - Physical memory, paging and heap
 - [ ] Stage 5 - Multitasking and scheduler
 - [ ] Stage 6 - Shell, live OS dashboard, fault isolation
 
-## Build and run (Windows)
+## Run (Windows)
 
-1. Install Docker Desktop and QEMU for Windows.
-2. Double-click `build.bat` (creates `build\minios.iso`).
-3. Double-click `run.bat`.
+1. Install QEMU for Windows: <https://qemu.weilnetz.de/w64/>
+2. Double-click `run.bat`. It boots `prebuilt\minios.iso`.
+
+## Build (optional)
+
+You only need this if you want to compile the code yourself.
+GitHub Actions also builds the ISO automatically on every push.
+
+- Windows: install Docker Desktop, then double-click `build.bat` (creates `build\minios.iso`, which `run.bat` then uses).
 
 Linux/macOS: `make && make run`.

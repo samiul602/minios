@@ -1,43 +1,67 @@
 /* =============================================================================
- * kernel.c - STAGE 1: the smallest possible kernel.
+ * kernel.c - STAGE 2: VGA driver + keyboard.
  *
- * boot.asm sets up a stack and calls kernel_main(). There is no C library,
- * no printf, nothing - so we write characters DIRECTLY into VGA text memory
- * at physical address 0xB8000. Each screen cell is 2 bytes:
- *     low byte  = ASCII character
- *     high byte = colour (4 bits background, 4 bits foreground)
- * In later stages this file grows into the real kernel_main().
+ * Now we have real drivers:
+ *   vga.c      : colours, scrolling, hardware cursor, kprintf()
+ *   keyboard.c : reads key presses from the PS/2 controller (polling)
+ * kernel_main() shows a banner and then runs a tiny "echo" loop:
+ * you type a line, press Enter, and the kernel prints it back.
  * ========================================================================== */
 #include <stdint.h>
+#include "vga.h"
+#include "lib.h"
+#include "keyboard.h"
 
-#define MULTIBOOT_MAGIC 0x2BADB002      /* value GRUB puts in EAX */
+#define MULTIBOOT_MAGIC 0x2BADB002
 
-static volatile uint16_t *const vga = (uint16_t *)0xB8000;
+extern uint8_t kernel_start[], kernel_end[];   /* from linker.ld */
 
-/* Write a string at column x, row y with the given colour attribute. */
-static void write_at(int x, int y, const char *s, uint8_t color) {
-    while (*s) {
-        vga[y * 80 + x] = (uint16_t)(uint8_t)*s | ((uint16_t)color << 8);
-        s++; x++;
+/* Read one line from the keyboard, with backspace support. */
+static void read_line(char *line, int max) {
+    int len = 0;
+    for (;;) {
+        int c = kbd_getchar();
+        if (c == '\n') { vga_putc('\n'); break; }
+        if (c == '\b') {
+            if (len > 0) { len--; vga_backspace(); }
+        } else if (c >= 32 && c < 127 && len < max - 1) {
+            line[len++] = (char)c;
+            vga_putc((char)c);
+        }
     }
+    line[len] = 0;
 }
 
 void kernel_main(uint32_t magic, void *multiboot_info) {
     (void)multiboot_info;
+    vga_init();
+    vga_write_at(0, 0, " MiniOS - stage 2: VGA driver + keyboard", ATTR(WHITE, BLUE));
 
-    /* Clear the screen: 80 x 25 cells of ' ' with grey-on-black */
-    for (int i = 0; i < 80 * 25; i++) vga[i] = (uint16_t)' ' | (0x07 << 8);
+    vga_set_color(LIGHT_CYAN, BLACK);
+    kprintf("MiniOS v0.2\n\n");
+    vga_set_color(LIGHT_GREY, BLACK);
 
-    write_at(0, 0, " MiniOS - stage 1: booting works!                                              ", 0x1F);
-    write_at(2, 2, "Hello from my own kernel!", 0x0A);       /* light green */
-    write_at(2, 4, "GRUB loaded us at 1 MB, boot.asm made a stack, and now", 0x07);
-    write_at(2, 5, "this C code writes straight into VGA memory at 0xB8000.", 0x07);
+    if (magic != MULTIBOOT_MAGIC) panic("Not loaded by a Multiboot bootloader");
+    kprintf("Kernel loaded at 0x%x - 0x%x (%u KB)\n", (uint32_t)kernel_start,
+            (uint32_t)kernel_end, (uint32_t)(kernel_end - kernel_start) / 1024);
+    kprintf("kprintf test: decimal %d, hex 0x%x, string '%s', padded [%5d]\n\n",
+            -42, 0xB8000, "hello", 7);
 
-    if (magic == MULTIBOOT_MAGIC)
-        write_at(2, 7, "Multiboot magic OK (0x2BADB002)", 0x0B);   /* cyan */
-    else
-        write_at(2, 7, "ERROR: not loaded by a Multiboot bootloader", 0x0C);
+    /* Show all 16 VGA colours */
+    for (int c = 0; c < 16; c++) {
+        vga_set_color(c, c == BLACK ? DARK_GREY : BLACK);
+        kprintf(" %d ", c);
+    }
+    vga_set_color(LIGHT_GREY, BLACK);
+    kprintf("\n\nType something and press Enter (keyboard is POLLED in this stage).\n\n");
 
-    /* Nothing else to do yet: halt the CPU forever. */
-    for (;;) __asm__ volatile ("cli; hlt");
+    char line[78];
+    for (;;) {
+        vga_set_color(LIGHT_GREEN, BLACK); vga_puts("echo> ");
+        vga_set_color(LIGHT_GREY, BLACK);
+        read_line(line, sizeof line);
+        vga_set_color(YELLOW, BLACK);
+        kprintf("you typed: %s  (%u characters)\n", line, (uint32_t)strlen(line));
+        vga_set_color(LIGHT_GREY, BLACK);
+    }
 }
