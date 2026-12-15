@@ -7,7 +7,7 @@ assembly, booted with GRUB and run in QEMU.
 
 - [x] **Stage 1 - Boot:** Multiboot header, stack setup, jump to C, write to VGA memory
 - [x] **Stage 2 - VGA driver and keyboard:** colours, scrolling, cursor, `kprintf`, PS/2 keyboard (polling)
-- [ ] Stage 3 - GDT, IDT, interrupts and timer
+- [x] **Stage 3 - GDT, IDT, interrupts and timer:** PIC remap, CPU exceptions, PIT at 100 Hz, interrupt-driven keyboard
 - [ ] Stage 4 - Physical memory, paging and heap
 - [ ] Stage 5 - Multitasking and scheduler
 - [ ] Stage 6 - Shell, live OS dashboard, fault isolation
