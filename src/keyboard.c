@@ -5,14 +5,14 @@
  * we read a "scancode" from port 0x60. We translate scancodes (set 1, US
  * layout) to ASCII and put them into a circular buffer.
  *
- * Compared to stage 2 (polling), the CPU no longer asks "is there a key?"
- * in a loop. The keyboard INTERRUPTS the CPU when a key is pressed. While
- * waiting, kbd_getchar() runs "hlt", which sleeps the CPU until the next
- * interrupt (key or timer). In stage 5 the waiting task will be BLOCKED.
+ * A task that wants input and finds the buffer empty is put into the
+ * BLOCKED state, so it uses NO CPU while waiting. The interrupt handler wakes
+ * it up when a key arrives. This is exactly how real OSes do blocking I/O.
  * ========================================================================== */
 #include "keyboard.h"
 #include "idt.h"
 #include "io.h"
+#include "task.h"
 
 #define BUF_SIZE 128
 static volatile char buf[BUF_SIZE];
@@ -49,6 +49,7 @@ static regs_t *keyboard_handler(regs_t *r) {
         else if (sc == 0x50) push_key((char)KEY_DOWN);
         else if (sc == 0x4B) push_key((char)KEY_LEFT);
         else if (sc == 0x4D) push_key((char)KEY_RIGHT);
+        task_wake_keyboard();
         return r;
     }
     if (sc == 0x2A || sc == 0x36) { shift = 1; return r; }  /* shift down */
@@ -61,6 +62,7 @@ static regs_t *keyboard_handler(regs_t *r) {
     else if (caps && c >= 'A' && c <= 'Z') c += 32;
     if (c) {
         push_key(c);
+        task_wake_keyboard();      /* unblock tasks waiting for input */
     }
     return r;
 }
@@ -77,7 +79,11 @@ int kbd_getchar(void) {
     for (;;) {
         int c = kbd_poll();
         if (c >= 0) return c;
-        __asm__ volatile ("hlt");  /* sleep until the next interrupt */
+        /* Check-and-sleep must be atomic, otherwise a key could arrive
+         * between the check and the sleep and we would miss the wake-up. */
+        uint32_t f = irq_save();
+        if (head == tail) task_block_keyboard();  /* sleep until IRQ1 */
+        irq_restore(f);
     }
 }
 

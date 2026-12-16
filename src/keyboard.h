@@ -7,6 +7,6 @@
 #define KEY_RIGHT 0x83
 
 void keyboard_init(void);
-int  kbd_getchar(void);     /* waits (with hlt) until a key arrives        */
+int  kbd_getchar(void);     /* blocks the calling task until a key arrives */
 int  kbd_poll(void);        /* returns a key, or -1 if none (non-blocking) */
 #endif

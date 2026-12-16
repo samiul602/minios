@@ -12,6 +12,7 @@
 #include "io.h"
 #include "lib.h"
 #include "vga.h"
+#include "task.h"
 
 struct idt_entry {
     uint16_t base_low;
@@ -92,13 +93,13 @@ static regs_t *handle_exception(regs_t *r) {
 }
 
 /* Called from common_stub for EVERY interrupt. Returns the register frame
- * that should be resumed (in stage 5 this is how a task switch is done).   */
+ * that should be resumed (this is how a task switch is performed).        */
 regs_t *interrupt_dispatch(regs_t *r) {
     if (r->int_no < 32)
         return handle_exception(r);
 
-    if (r->int_no == 0x80)               /* software interrupt: used in stage 5 */
-        return r;
+    if (r->int_no == 0x80)               /* voluntary yield */
+        return schedule(r);
 
     if (r->int_no >= 32 && r->int_no < 48) {
         int irq = r->int_no - 32;

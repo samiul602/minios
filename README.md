@@ -9,7 +9,7 @@ assembly, booted with GRUB and run in QEMU.
 - [x] **Stage 2 - VGA driver and keyboard:** colours, scrolling, cursor, `kprintf`, PS/2 keyboard (polling)
 - [x] **Stage 3 - GDT, IDT, interrupts and timer:** PIC remap, CPU exceptions, PIT at 100 Hz, interrupt-driven keyboard
 - [x] **Stage 4 - Physical memory, paging and heap:** bitmap frame allocator, two-level paging, `kmalloc`/`kfree` (first fit, split, coalesce, grows on demand)
-- [ ] Stage 5 - Multitasking and scheduler
+- [x] **Stage 5 - Multitasking and scheduler:** kernel threads, context switch via the interrupt frame, preemptive round robin with adjustable time slice, sleep and blocked states, per-task CPU%
 - [ ] Stage 6 - Shell, live OS dashboard, fault isolation
 
 ## Run (Windows)
