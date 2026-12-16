@@ -6,9 +6,6 @@ interrupts, paging, a heap allocator, preemptive multitasking, a shell, and a
 **live OS dashboard** that shows the scheduler and memory managers working in
 real time.
 
-> Bangla step-by-step guide (Windows setup, GitHub upload, demo):
-> [docs/GUIDE_BN.md](docs/GUIDE_BN.md)
-
 ![Live dashboard](docs/screenshots/4-dashboard.png)
 
 ## Features
@@ -91,17 +88,16 @@ unmapped, so a bad pointer causes a page fault (`run crash`).
 ## Development stages
 
 MiniOS was built in six stages. Each one builds and boots on its own, and
-the commit history follows them. A Bangla explanation of every stage is in
-[`docs/stages/`](docs/stages).
+the commit history follows them.
 
-| Stage | Adds | Guide |
-|---|---|---|
-| 1 | Boot: Multiboot header, stack, jump to C, write to VGA memory | [STAGE1_BN](docs/stages/STAGE1_BN.md) |
-| 2 | VGA driver, `kprintf`, PS/2 keyboard (polling) | [STAGE2_BN](docs/stages/STAGE2_BN.md) |
-| 3 | GDT, IDT, PIC, CPU exceptions, PIT timer, interrupt-driven keyboard | [STAGE3_BN](docs/stages/STAGE3_BN.md) |
-| 4 | Frame allocator, paging, `kmalloc`/`kfree` | [STAGE4_BN](docs/stages/STAGE4_BN.md) |
-| 5 | Tasks, context switch, preemptive round-robin scheduler | [STAGE5_BN](docs/stages/STAGE5_BN.md) |
-| 6 | Full shell, live OS dashboard, crash isolation | [STAGE6_BN](docs/stages/STAGE6_BN.md) |
+| Stage | Adds |
+|---|---|
+| 1 | Boot: Multiboot header, stack, jump to C, write to VGA memory |
+| 2 | VGA driver, `kprintf`, PS/2 keyboard (polling) |
+| 3 | GDT, IDT, PIC, CPU exceptions, PIT timer, interrupt-driven keyboard |
+| 4 | Frame allocator, paging, `kmalloc`/`kfree` |
+| 5 | Tasks, context switch, preemptive round-robin scheduler |
+| 6 | Full shell, live OS dashboard, crash isolation |
 
 ## Limitations and future work
 
@@ -116,7 +112,7 @@ the commit history follows them. A Bangla explanation of every stage is in
 src/            kernel source (C + NASM)
 iso/boot/grub/  GRUB menu config
 prebuilt/       ready-made minios.iso and kernel.bin
-docs/           Bangla guides (GUIDE_BN.md, stages/) and screenshots
+docs/           screenshots
 Makefile        build rules
 Dockerfile      build environment used by build.bat / build.sh
 build.bat       build on Windows (Docker Desktop)
