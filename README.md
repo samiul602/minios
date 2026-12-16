@@ -10,7 +10,7 @@ assembly, booted with GRUB and run in QEMU.
 - [x] **Stage 3 - GDT, IDT, interrupts and timer:** PIC remap, CPU exceptions, PIT at 100 Hz, interrupt-driven keyboard
 - [x] **Stage 4 - Physical memory, paging and heap:** bitmap frame allocator, two-level paging, `kmalloc`/`kfree` (first fit, split, coalesce, grows on demand)
 - [x] **Stage 5 - Multitasking and scheduler:** kernel threads, context switch via the interrupt frame, preemptive round robin with adjustable time slice, sleep and blocked states, per-task CPU%
-- [ ] Stage 6 - Shell, live OS dashboard, fault isolation
+- [x] **Stage 6 - Shell, live OS dashboard, fault isolation:** full shell with history, real-time `dashboard` (per-task CPU%, 60 s CPU graph, RAM/heap bars, live controls), crashing tasks are killed while the OS keeps running
 
 ## Run (Windows)
 

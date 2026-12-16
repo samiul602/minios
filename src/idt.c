@@ -80,12 +80,30 @@ static const char *exception_names[32] = {
     "Hypervisor injection", "VMM communication", "Security", "Reserved"
 };
 
-/* A CPU exception happened (divide by zero, page fault, ...). In this stage
- * the only safe reaction is a kernel panic: show what happened and halt.  */
+/* A CPU exception happened. If a normal task caused it, we kill only that
+ * task (like a "segmentation fault" on Linux) and keep the OS running.
+ * If the kernel core itself (idle task) faults, we have to panic.         */
 static regs_t *handle_exception(regs_t *r) {
     char msg[128];
     uint32_t cr2 = 0;
     if (r->int_no == 14) __asm__ volatile ("mov %%cr2, %0" : "=r"(cr2));
+
+    task_t *t = task_current();
+    if (t && t->pid != 0) {
+        if (r->int_no == 14)
+            snprintf(msg, sizeof msg, "[kernel] task %d (%s) killed: page fault at 0x%x",
+                     t->pid, t->name, cr2);
+        else
+            snprintf(msg, sizeof msg, "[kernel] task %d (%s) killed: %s",
+                     t->pid, t->name, exception_names[r->int_no]);
+        klog_event(msg);
+        if (!dashboard_active) {           /* print it on the console too */
+            vga_set_color(LIGHT_RED, BLACK);
+            kprintf("\n%s\n", msg);
+            vga_set_color(LIGHT_GREY, BLACK);
+        }
+        return task_kill_current(r);   /* switch to another task */
+    }
     snprintf(msg, sizeof msg, "%s (int %d, err 0x%x, eip 0x%x, cr2 0x%x)",
              exception_names[r->int_no], r->int_no, r->err_code, r->eip, cr2);
     panic(msg);

@@ -103,6 +103,22 @@ void kprintf(const char *fmt, ...) {
     vga_puts(buf);
 }
 
+/* ---- event log (ring buffer of the last EVENT_COUNT messages) ---------- */
+static char events[EVENT_COUNT][80];
+static int  event_pos = 0;
+volatile int dashboard_active = 0;
+
+void klog_event(const char *msg) {
+    uint32_t f = irq_save();
+    strncpy(events[event_pos % EVENT_COUNT], msg, 79);
+    event_pos++;
+    irq_restore(f);
+}
+const char *klog_get(int i) {
+    if (i >= event_pos || i >= EVENT_COUNT) return "";
+    return events[(event_pos - 1 - i) % EVENT_COUNT];
+}
+
 void panic(const char *msg) {
     __asm__ volatile ("cli");
     for (int y = 1; y < VGA_HEIGHT; y++) vga_fill_row(y, ' ', ATTR(WHITE, RED));

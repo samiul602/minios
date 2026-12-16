@@ -6,6 +6,8 @@
  *   spinner : never sleeps         -> CPU-bound, gets preempted by the timer
  *   primes  : CPU-bound math       -> with spinner, CPU is shared fairly
  *   memhog  : allocates & frees    -> heap and physical frames go up/down
+ *   crash   : bad pointer          -> page fault, kernel kills only this task
+ *   divzero : divides by zero      -> CPU exception, task killed
  * Each program writes a number into task->progress that `ps` displays.
  * ========================================================================== */
 #include "programs.h"
@@ -55,11 +57,26 @@ static void prog_memhog(void) {
     }
 }
 
+static void prog_crash(void) {
+    task_sleep(1000);
+    volatile uint32_t *bad = (uint32_t *)0xDEADB000;   /* not mapped! */
+    *bad = 42;                                         /* -> page fault */
+}
+
+static void prog_divzero(void) {
+    task_sleep(1000);
+    volatile int zero = 0;
+    volatile int x = 10 / zero;                        /* -> exception 0 */
+    (void)x;
+}
+
 const program_t programs[] = {
     { "counter", prog_counter, "sleeps 0.5s, counts up (low CPU)" },
     { "spinner", prog_spinner, "busy loop forever (CPU-bound)" },
     { "primes",  prog_primes,  "finds prime numbers (CPU-bound)" },
     { "memhog",  prog_memhog,  "allocates 1.5 MB then frees it, repeats" },
+    { "crash",   prog_crash,   "touches unmapped memory -> page fault" },
+    { "divzero", prog_divzero, "divides by zero -> CPU exception" },
 };
 const int program_count = sizeof(programs) / sizeof(programs[0]);
 
